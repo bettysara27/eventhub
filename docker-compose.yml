@@ -1,14 +1,16 @@
 services:
   backend:
-    build: ./backend
+    image: ghcr.io/bettysara27/eventhub-backend:latest
     container_name: backend
     ports:
       - "5000:5000"
+    restart: always
 
   frontend:
-    build: ./frontend
+    image: ghcr.io/bettysara27/eventhub-frontend:latest
     container_name: frontend
     ports:
       - "80:80"
     depends_on:
       - backend
+    restart: always
