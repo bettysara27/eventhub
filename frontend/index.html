@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>EventHub</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 650px; margin: 30px auto; padding: 0 15px; background: #f4f6f9; }
+    h1 { color: #1e3a5f; margin-bottom: 5px; }
+    #status { color: gray; font-size: 14px; }
+    .card { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    .card h3 { margin: 0 0 6px; color: #1e3a5f; }
+    .seats { font-weight: bold; color: green; }
+    .full { color: red; }
+    form { background: white; padding: 15px; border-radius: 8px; margin-top: 20px; }
+    input, select, button { display: block; width: 100%; padding: 9px; margin: 8px 0; box-sizing: border-box; }
+    button { background: #1e3a5f; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    #message { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>🎟️ EventHub</h1>
+  <p id="status">Connecting to backend...</p>
+
+  <h2>Upcoming Events</h2>
+  <div id="eventList"></div>
+
+  <form id="registerForm">
+    <h2>Register for an Event</h2>
+    <select id="eventSelect"></select>
+    <input id="nameInput" placeholder="Your name" />
+    <input id="emailInput" type="email" placeholder="Your email" />
+    <button type="submit">Register</button>
+    <p id="message"></p>
+  </form>
+
+  <script>
+    // 1. Load events from the backend and display them
+    async function loadEvents() {
+      try {
+        const response = await fetch("/api/events");
+        const events = await response.json();
+
+        const list = document.getElementById("eventList");
+        const select = document.getElementById("eventSelect");
+        list.innerHTML = "";
+        select.innerHTML = "";
+
+        events.forEach(event => {
+          // Event card
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const title = document.createElement("h3");
+          title.textContent = event.title;
+
+          const details = document.createElement("div");
+          details.textContent = `📅 ${event.date}   📍 ${event.venue}`;
+
+          const seats = document.createElement("div");
+          seats.className = event.seatsLeft > 0 ? "seats" : "seats full";
+          seats.textContent = event.seatsLeft > 0 ? `${event.seatsLeft} seats left` : "FULL";
+
+          card.append(title, details, seats);
+          list.appendChild(card);
+
+          // Dropdown option
+          const option = document.createElement("option");
+          option.value = event.id;
+          option.textContent = event.title;
+          select.appendChild(option);
+        });
+
+        document.getElementById("status").textContent = "✅ Connected to backend";
+      } catch (error) {
+        document.getElementById("status").textContent = "❌ Could not reach backend";
+      }
+    }
+
+    // 2. Send a registration to the backend
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();   // stop the page from reloading
+
+      const eventId = document.getElementById("eventSelect").value;
+      const name = document.getElementById("nameInput").value.trim();
+      const email = document.getElementById("emailInput").value.trim();
+      const message = document.getElementById("message");
+
+      const response = await fetch(`/api/events/${eventId}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email })
+      });
+      const data = await response.json();
+
+      if (response.ok) {
+        message.style.color = "green";
+        message.textContent = data.message;
+        document.getElementById("registerForm").reset();
+      } else {
+        message.style.color = "red";
+        message.textContent = data.error;
+      }
+
+      loadEvents();   // refresh seat counts
+    });
+
+    loadEvents();
+  </script>
+</body>
+</html>
